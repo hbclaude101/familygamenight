@@ -18,6 +18,9 @@ Pick one in the lobby. Each game keeps its own score; "Pick another game" at the
 
 The last round of every game counts double.
 
+## Players
+Up to 12 players per room (phones). Displays and the host screen don't count. Most games need at least 3.
+
 ## Family vs. Adult mode
 In the lobby, each game has a **Family | Adult** toggle. Family mode only uses family content.
 Adult mode mixes in edgier content (drinking, marriage, in-laws, mild innuendo; nothing raunchy),

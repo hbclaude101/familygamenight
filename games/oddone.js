@@ -26,7 +26,7 @@ export default {
     if (s.phase === 'answer') return `${boardTimer(s)}<p class="kicker">Answer the question on your phone</p>
       <h1 class="prompt">Everyone got the same question…<br><span class="accent">except one of you.</span></h1>${progress(playersOf(r), ans)}`;
     if (s.phase === 'vote') return `${boardTimer(s)}<p class="kicker">The real question was</p><h2 class="prompt sm">${esc(s.prompt)}</h2>
-      <div class="answers">${playersOf(r).filter((p) => ans[p.id]).map((p) => `<div class="answer named" style="--c:${p.color}"><span class="who">${esc(p.name)}</span>${esc(ans[p.id])}</div>`).join('')}</div>
+      <div class="answers${playersOf(r).filter((p) => ans[p.id]).length > 6 ? ' dense' : ''}">${playersOf(r).filter((p) => ans[p.id]).map((p) => `<div class="answer named" style="--c:${p.color}"><span class="who">${esc(p.name)}</span>${esc(ans[p.id])}</div>`).join('')}</div>
       <p class="muted">Talk it out, then vote on your phone. Who had a different question?</p>${progress(online(r), votesOf(r))}`;
     if (s.phase === 'reveal') {
       const R = s.results || {};

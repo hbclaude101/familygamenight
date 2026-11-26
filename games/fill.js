@@ -34,13 +34,13 @@ export default {
     if (s.phase === 'vote') {
       const v = voters(r, s);
       return `${boardTimer(s)}<p class="kicker">Vote for your favorite</p><h2 class="prompt sm">${esc(s.prompt)}</h2>
-        <div class="answers">${(s.order || []).map((id, i) => `<div class="answer"><span class="letter">${letter(i)}</span>${esc(ans[id])}</div>`).join('')}</div>
+        <div class="answers${(s.order || []).length > 6 ? ' dense' : ''}">${(s.order || []).map((id, i) => `<div class="answer"><span class="letter">${letter(i)}</span>${esc(ans[id])}</div>`).join('')}</div>
         ${progress(playersOf(r).filter((p) => v.includes(p.id)), votesOf(r))}`;
     }
     if (s.phase === 'reveal') {
       const res = s.results || [];
       return `<h2 class="prompt sm">${esc(s.prompt)}</h2>${res.length ? '' : '<p class="muted big">Nobody answered this one!</p>'}
-        <div class="results">${res.map((x, i) => `
+        <div class="results${res.length > 6 ? ' dense' : ''}">${res.map((x, i) => `
           <div class="result ${i === res.length - 1 && x.votes > 0 ? 'win' : ''}" style="--i:${i};--c:${colorOf(r, x.pid)}">
             <div class="rtext">${esc(x.text)}</div>
             <div class="rmeta"><span class="author">${esc(nameOf(r, x.pid))}</span><span class="votes">${plural(x.votes, 'vote')}</span>

@@ -3,9 +3,9 @@ import { GAMES, GAME_LIST } from './games/index.js';
 import { S, esc, uid, rk, stateOf, settingsOf, playersOf, nameOf, chip, roomPath, update, setPath, modeOf } from './core.js';
 
 // ---------- constants & helpers ----------
-const COLORS = ['#ff5d73', '#ffb627', '#3ddc97', '#4cc9f0', '#b388ff', '#ff8fab', '#f9f871', '#7bdff2', '#f79d65', '#a3e635'];
+const COLORS = ['#ff5d73', '#ffb627', '#3ddc97', '#4cc9f0', '#b388ff', '#ff8fab', '#f9f871', '#7bdff2', '#f79d65', '#a3e635', '#e879f9', '#d4a373'];
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O
-const MAX_PLAYERS = 10;
+const MAX_PLAYERS = 12;
 
 const params = new URLSearchParams(location.search);
 const mode = params.get('mode'); // host | play | display | null (home)
@@ -36,7 +36,7 @@ function joinLink(code) {
   return `${location.origin}${location.pathname}?${p}`;
 }
 function roundsFor(g, r) {
-  if (g.roundsFromPlayers) return Math.min(10, Math.max(1, playersOf(r).length));
+  if (g.roundsFromPlayers) return Math.min(MAX_PLAYERS, Math.max(1, playersOf(r).length));
   const n = +settingsOf(r).rounds;
   return g.roundOptions.includes(n) ? n : g.defaultRounds;
 }

@@ -31,7 +31,7 @@ export default {
       const R = s.results || { tally: [] };
       const top = Math.max(1, ...R.tally.map((t) => t.votes));
       return `<p class="kicker">The family has spoken</p><h2 class="prompt sm">${esc(s.prompt)}</h2>
-        <div class="board-scores poll">${R.tally.map((t, i) => `
+        <div class="board-scores poll${R.tally.length > 6 ? ' dense' : ''}">${R.tally.map((t, i) => `
           <div class="srow ${R.top.includes(t.id) ? 'crown' : ''}" style="--c:${t.color};--w:${(t.votes / top) * 100}%;--i:${i}">
             <span class="sname">${R.top.includes(t.id) ? '👑 ' : ''}${esc(t.label)}</span><span class="bar"><i></i></span><span class="snum">${t.votes}</span>
             ${t.voters.length ? `<span class="svoters">${names(r, t.voters)}</span>` : ''}

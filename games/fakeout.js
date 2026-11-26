@@ -25,7 +25,7 @@ export default {
       <h1 class="prompt">${blank(s.prompt)}</h1>${progress(playersOf(r), answersOf(r))}`;
     if (s.phase === 'vote') return `${boardTimer(s)}<p class="kicker">One of these is true. Find it!</p>
       <h2 class="prompt sm">${blank(s.prompt)}</h2>
-      <div class="answers">${(s.options || []).map((o, i) => `<div class="answer"><span class="letter">${letter(i)}</span>${esc(o.text)}</div>`).join('')}</div>
+      <div class="answers${(s.options || []).length > 6 ? ' dense' : ''}">${(s.options || []).map((o, i) => `<div class="answer"><span class="letter">${letter(i)}</span>${esc(o.text)}</div>`).join('')}</div>
       ${progress(online(r), votesOf(r))}`;
     if (s.phase === 'reveal') {
       const R = s.results || { lies: [], truth: {} };
@@ -37,7 +37,7 @@ export default {
             ${l.pts ? `<span class="pts">+${l.pts} each</span>` : ''}</div>
         </div>`).join('');
       const t = R.truth;
-      return `<h2 class="prompt sm">${blank(s.prompt)}</h2><div class="results">${lies}
+      return `<h2 class="prompt sm">${blank(s.prompt)}</h2><div class="results${R.lies.length + 1 > 6 ? ' dense' : ''}">${lies}
         <div class="result win" style="--i:${R.lies.length};--c:var(--good)">
           <div class="rtext">${esc(t.text)} <span class="tagpill truth">THE TRUTH</span></div>
           <div class="rmeta"><span class="votes">${t.finders?.length ? `found by ${names(r, t.finders)}` : 'nobody found it!'}</span>

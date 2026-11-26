@@ -267,3 +267,20 @@ textarea { resize: vertical; }
 .seg button.on[data-mode="adult"] { background: var(--accent2); color: #fff; }
 .adultpill { background: var(--accent2); color: #fff; padding: 2px 10px; border-radius: 999px; font-size: .6em; vertical-align: middle; font-family: var(--body); font-weight: 800; letter-spacing: .5px; }
 .pgame .adultpill { display: inline-block; margin-top: 4px; font-size: 12px; }
+
+/* compact layout for 7-12 answers so everything fits on one screen */
+.stage:has(.dense) { gap: 1.2vh; }
+.stage:has(.dense) .timer { width: 1.9em; height: 1.9em; font-size: clamp(22px, 2.2vw, 36px); }
+.stage:has(.dense) .prompt.sm { font-size: clamp(20px, 2.3vw, 36px); }
+.stage:has(.dense) .kicker { font-size: clamp(11px, 1vw, 16px); }
+.stage:has(.dense) .chip { padding: 3px 10px; font-size: clamp(12px, 1.1vw, 18px); }
+.answers.dense { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 8px; }
+.answers.dense .answer { padding: 8px 12px; font-size: clamp(15px, 1.4vw, 24px); gap: 10px; }
+.results.dense { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px; }
+.results.dense .result { padding: 7px 12px; border-width: 2px; }
+.results.dense .rtext { font-size: clamp(15px, 1.4vw, 24px); }
+.results.dense .rmeta { font-size: clamp(11px, 1vw, 16px); gap: 8px; margin-top: 2px; }
+.results.dense .voters { font-size: clamp(10px, .9vw, 14px); margin-top: 1px; }
+.results.dense .tagpill { font-size: .5em; padding: 2px 7px; }
+.board-scores.poll.dense { gap: 5px; }
+.board-scores.poll.dense .srow { font-size: clamp(14px, 1.4vw, 22px); gap: 8px; }
