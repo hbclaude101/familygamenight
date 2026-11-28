@@ -86,3 +86,6 @@ export function pickMode(r, bank, prefix, mode) {
   if (fa.length && (Math.random() < 0.6 || !ff.length)) return rand(fa);
   return rand(ff.length ? ff : [...fam, ...ad]);
 }
+
+// Firebase deletes empty arrays/objects, so any list read back from the database may be missing.
+export const list = (x) => (Array.isArray(x) ? x.filter((v) => v != null) : x && typeof x === 'object' ? Object.values(x) : []);

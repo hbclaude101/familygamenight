@@ -1,5 +1,5 @@
 import { S, esc, plural, rk, answersOf, playersOf, online, names, mult, expired, allIn,
-  update, setPath, deadline, boardTimer, phoneTimer, promptBox, progress, scoreUpdates, pickMode, modeNow, fillNames, msg } from '../core.js';
+  update, setPath, deadline, boardTimer, phoneTimer, promptBox, progress, scoreUpdates, pickMode, modeNow, fillNames, msg, list } from '../core.js';
 import { POLLS } from '../content/polls.js';
 
 const ANSWER = 40, GUESS_PTS = 100, MAJ_PTS = 50;
@@ -25,10 +25,11 @@ export default {
   board(r, s) {
     if (s.phase === 'answer') return `${boardTimer(s)}<p class="kicker">Vote, then guess the family's pick</p>
       <h1 class="prompt">${esc(s.prompt)}</h1>
-      <div class="chips">${(s.options || []).map((o) => `<span class="chip opt" style="--c:${o.color}">${esc(o.label)}</span>`).join('')}</div>
+      <div class="chips">${list(s.options).map((o) => `<span class="chip opt" style="--c:${o.color}">${esc(o.label)}</span>`).join('')}</div>
       <p class="muted">Answered:</p>${progress(playersOf(r), answersOf(r))}`;
     if (s.phase === 'reveal') {
-      const R = s.results || { tally: [] };
+      const R0 = s.results || {};
+      const R = { ...R0, tally: list(R0.tally).map((t) => ({ ...t, voters: list(t.voters) })), top: list(R0.top), guessedRight: list(R0.guessedRight) };
       const top = Math.max(1, ...R.tally.map((t) => t.votes));
       return `<p class="kicker">The family has spoken</p><h2 class="prompt sm">${esc(s.prompt)}</h2>
         <div class="board-scores poll${R.tally.length > 6 ? ' dense' : ''}">${R.tally.map((t, i) => `
@@ -56,7 +57,7 @@ export default {
     }
     if (s.phase === 'reveal') {
       const got = s.results?.pointsBy?.[me] || 0;
-      const right = s.results?.guessedRight?.includes(me);
+      const right = list(s.results?.guessedRight).includes(me);
       return promptBox(s) + msg(`+${got}`, right ? 'You read the room!' : 'The family surprised you.');
     }
     return '';
@@ -82,7 +83,7 @@ export default {
     },
     async toReveal(r) {
       const s = r.state, ans = answersOf(r), m = mult(s);
-      const tally = (s.options || []).map((o) => {
+      const tally = list(s.options).map((o) => {
         const voters = Object.keys(ans).filter((p) => ans[p]?.vote === o.id);
         return { ...o, votes: voters.length, voters };
       }).sort((a, b) => b.votes - a.votes);

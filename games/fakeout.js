@@ -1,9 +1,14 @@
 import { S, esc, shuffle, letter, plural, norm, rk, answersOf, votesOf, playersOf, online, nameOf, names, mult, expired, allIn,
-  update, setPath, deadline, boardTimer, phoneTimer, promptBox, progress, scoreUpdates, pickMode, modeNow, msg } from '../core.js';
+  update, setPath, deadline, boardTimer, phoneTimer, promptBox, progress, scoreUpdates, pickMode, modeNow, msg, list } from '../core.js';
 import { FACTS } from '../content/facts.js';
 
 const ANSWER = 60, VOTE = 30, TRUTH_PTS = 200, FOOL_PTS = 100;
 const blank = (q) => esc(q).replace('____', '<span class="blank">_____</span>');
+const normResults = (R0 = {}) => ({
+  ...R0,
+  lies: list(R0.lies).map((l) => ({ ...l, authors: list(l.authors), fooled: list(l.fooled), pts: l.pts || 0 })),
+  truth: { ...(R0.truth || {}), finders: list(R0.truth?.finders) },
+});
 const isTruth = (s, text) => [s.truth, ...(s.alts || [])].some((t) => norm(t) === norm(text));
 
 export default {
@@ -25,10 +30,10 @@ export default {
       <h1 class="prompt">${blank(s.prompt)}</h1>${progress(playersOf(r), answersOf(r))}`;
     if (s.phase === 'vote') return `${boardTimer(s)}<p class="kicker">One of these is true. Find it!</p>
       <h2 class="prompt sm">${blank(s.prompt)}</h2>
-      <div class="answers${(s.options || []).length > 6 ? ' dense' : ''}">${(s.options || []).map((o, i) => `<div class="answer"><span class="letter">${letter(i)}</span>${esc(o.text)}</div>`).join('')}</div>
+      <div class="answers${list(s.options).length > 6 ? ' dense' : ''}">${list(s.options).map((o, i) => `<div class="answer"><span class="letter">${letter(i)}</span>${esc(o.text)}</div>`).join('')}</div>
       ${progress(online(r), votesOf(r))}`;
     if (s.phase === 'reveal') {
-      const R = s.results || { lies: [], truth: {} };
+      const R = normResults(s.results);
       const lies = R.lies.map((l, i) => `
         <div class="result" style="--i:${i};--c:var(--accent2)">
           <div class="rtext">${esc(l.text)} <span class="tagpill lie">FAKE</span></div>
@@ -61,12 +66,12 @@ export default {
       const my = votesOf(r)[me];
       const opts = s.options || [];
       if (my !== undefined) return `${promptBox(s)}<div class="pmsg"><p class="muted">Locked in ${phoneTimer(s)}</p><div class="mine">${esc(opts[my]?.text)}</div></div>`;
-      return `${promptBox(s)}<p class="muted center">Which one is TRUE? ${phoneTimer(s)}</p><div class="pvote">${opts.map((o, i) => (o.authors || []).includes(me)
+      return `${promptBox(s)}<p class="muted center">Which one is TRUE? ${phoneTimer(s)}</p><div class="pvote">${opts.map((o, i) => list(o.authors).includes(me)
         ? `<button class="vbtn mine-opt" disabled><span class="letter">${letter(i)}</span>${esc(o.text)}<small>yours</small></button>`
         : `<button class="vbtn" data-act="g:vote" data-i="${i}"><span class="letter">${letter(i)}</span>${esc(o.text)}</button>`).join('')}</div>`;
     }
     if (s.phase === 'reveal') {
-      const R = s.results || {};
+      const R = normResults(s.results);
       const got = R.pointsBy?.[me] || 0;
       const found = R.truth?.finders?.includes(me);
       const fooled = (R.lies || []).filter((l) => l.authors.includes(me)).reduce((n, l) => n + l.fooled.length, 0);
@@ -99,8 +104,8 @@ export default {
     edit() { S.ui.editing = true; },
     async vote(r, d) {
       const s = r.state;
-      const o = (s.options || [])[+d.i];
-      if (s.phase === 'vote' && o && !(o.authors || []).includes(S.me)) await setPath(`votes/${rk(s.round)}/${S.me}`, +d.i);
+      const o = list(s.options)[+d.i];
+      if (s.phase === 'vote' && o && !list(o.authors).includes(S.me)) await setPath(`votes/${rk(s.round)}/${S.me}`, +d.i);
     },
     async toVote(r) {
       const s = r.state, ans = answersOf(r);
@@ -124,7 +129,7 @@ export default {
       opts.forEach((o, i) => {
         const vs = voterOf(i);
         if (o.truth) { truth.finders = vs; vs.forEach((v) => add(v, TRUTH_PTS * m)); }
-        else { const pts = vs.length * FOOL_PTS * m; o.authors.forEach((a) => add(a, pts)); lies.push({ text: o.text, authors: o.authors, fooled: vs, pts }); }
+        else { const pts = vs.length * FOOL_PTS * m; list(o.authors).forEach((a) => add(a, pts)); lies.push({ text: o.text, authors: list(o.authors), fooled: vs, pts }); }
       });
       lies.sort((a, b) => a.fooled.length - b.fooled.length);
       await update({ state: { ...s, phase: 'reveal', results: { lies, truth, pointsBy }, deadline: 0 }, ...scoreUpdates(r, pointsBy) });

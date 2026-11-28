@@ -50,10 +50,22 @@ function createLocal() {
       o = o[k];
     }
     const last = ks[ks.length - 1];
-    if (v === null || v === undefined) delete o[last];
-    else o[last] = JSON.parse(JSON.stringify(v));
+    const c = fbClean(v);
+    if (c === undefined) delete o[last];
+    else o[last] = c;
     return t;
   };
+  // Mimic Firebase: it never stores null, empty arrays or empty objects.
+  function fbClean(v) {
+    if (v === null || v === undefined) return undefined;
+    if (Array.isArray(v)) { const a = v.map(fbClean); return a.some((x) => x !== undefined) ? a.map((x) => (x === undefined ? null : x)) : undefined; }
+    if (typeof v === 'object') {
+      const o = {};
+      for (const [k, x] of Object.entries(v)) { const c = fbClean(x); if (c !== undefined) o[k] = c; }
+      return Object.keys(o).length ? o : undefined;
+    }
+    return v;
+  }
   const notify = () => { const t = read(); subs.forEach((s) => s.cb(getAt(t, s.path))); };
   const write = (t) => {
     try { localStorage.setItem(KEY, JSON.stringify(t)); } catch {}
