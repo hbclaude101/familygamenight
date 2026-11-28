@@ -16,7 +16,7 @@ Pick one in the lobby. Each game keeps its own score; "Pick another game" at the
 | Quiz Showdown | Trivia | Multiple choice, 20 seconds each, with streak bonuses. |
 | Slide Ambush | Improv | Present a silly talk while someone else clicks through slides you've never seen. |
 
-The last round of every game counts double.
+By default the last round of every game counts double. Each game has a "Double points in the last round" checkbox in the lobby to turn that off.
 
 ## Players
 Up to 12 players per room (phones). Displays and the host screen don't count. Most games need at least 3.
@@ -30,6 +30,11 @@ Up to 12 players per room (phones). Displays and the host screen don't count. Mo
 ## Timers
 Each game has its own timer settings in the lobby: Off, or 10 to 180 seconds in 10-second steps (plus 4 and 5 minutes).
 Games with two timed stages (like answer + vote) get a picker for each. A stage also ends early once everyone is in.
+
+## Quiz Showdown options
+- **Difficulty:** Mixed (default), Easy, Medium or Hard. Questions in `content/trivia.js` are grouped into `easy`, `medium` and `hard` blocks.
+- **Speed bonus:** up to +100 extra per correct answer, dropping 10 points for each tenth of the timer used.
+  Timing is measured on each player's own phone, so a slow connection or a clock difference between homes doesn't count against anyone.
 
 ## Family vs. Adult mode
 In the lobby, each game has a **Family | Adult** toggle. Family mode only uses family content.
@@ -45,7 +50,7 @@ No quotes or commas needed; `|` separates the parts.
 | `prompts.js` | Fill the Blank | `The worst thing to say at Thanksgiving` |
 | `polls.js` | Family Poll | `cry at a dog movie` or `Pick one: cake or pie? \| Cake \| Pie` |
 | `facts.js` | Fake Out | `A group of crows is called a ____. \| murder` (extra parts = other accepted spellings) |
-| `trivia.js` | Quiz Showdown | `Capital of Texas? \| Austin \| Houston \| Dallas \| Waco` (correct answer first) |
+| `trivia.js` | Quiz Showdown | `Capital of Texas? \| Austin \| Houston \| Dallas \| Waco` (correct answer first; put it in the easy, medium or hard block) |
 | `oddpairs.js` | Odd One Out | `Name a smell you love \| Name a smell you hate` |
 | `slides.js` | Slide Ambush | talk titles and slide pieces, one per line |
 

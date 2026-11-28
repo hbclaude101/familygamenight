@@ -1,6 +1,6 @@
 import { getBackend } from './backend.js';
 import { GAMES, GAME_LIST } from './games/index.js';
-import { S, esc, uid, rk, stateOf, settingsOf, playersOf, nameOf, chip, roomPath, update, setPath, modeOf, TIME_OPTIONS, timeLabel, timeFor } from './core.js';
+import { S, esc, uid, rk, stateOf, settingsOf, playersOf, nameOf, chip, roomPath, update, setPath, modeOf, TIME_OPTIONS, timeLabel, timeFor, optFor, doubleFor } from './core.js';
 
 // ---------- constants & helpers ----------
 const COLORS = ['#ff5d73', '#ffb627', '#3ddc97', '#4cc9f0', '#b388ff', '#ff8fab', '#f9f871', '#7bdff2', '#f79d65', '#a3e635', '#e879f9', '#d4a373'];
@@ -202,6 +202,10 @@ function controlsHTML(r) {
             : `<label>${esc(lg.roundWord || 'Rounds')}${lg.roundWord ? 's' : ''} <select id="rounds">${lg.roundOptions.map((n) => `<option ${n === rounds ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}
           <div class="seg" role="group" aria-label="Content mode">${['family', 'adult'].map((m) => `<button class="${modeOf(r, lg.id) === m ? 'on' : ''}" data-act="setMode" data-mode="${m}">${m === 'family' ? 'Family' : 'Adult'}</button>`).join('')}</div>
           ${(lg.timers || []).map((t) => `<label>${esc(t.label)} <select data-timer="${t.key}">${TIME_OPTIONS.map((sec) => `<option value="${sec}" ${sec === timeFor(r, lg, t.key) ? 'selected' : ''}>${timeLabel(sec)}</option>`).join('')}</select></label>`).join('')}
+          ${(lg.options || []).map((o) => o.type === 'toggle'
+            ? `<label class="check"><input type="checkbox" data-opt="${o.key}" ${optFor(r, lg, o.key) ? 'checked' : ''}> ${esc(o.label)}</label>`
+            : `<label>${esc(o.label)} <select data-opt="${o.key}">${o.choices.map(([v, l]) => `<option value="${v}" ${v === optFor(r, lg, o.key) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`).join('')}
+          ${lg.roundsFromPlayers || rounds > 1 ? `<label class="check"><input type="checkbox" data-double="1" ${doubleFor(r, lg) ? 'checked' : ''}> Double points in the last ${esc((lg.roundWord || 'round').toLowerCase())}</label>` : ''}
           <button class="btn big" data-act="start">Start ${esc(lg.name)}</button>
         </div>
         ${lg.customPrompts ? `<details><summary>Add your own prompts</summary>
@@ -233,11 +237,13 @@ function renderBoard(r) {
 }
 
 // ---------- host flow ----------
+// Game-wide settings that ride along on every state write for the whole game.
+const carry = (s) => ({ game: s.game, mode: s.mode || 'family', times: s.times || {}, opts: s.opts || {}, doubleLast: s.doubleLast !== false, rounds: s.rounds });
 async function startRound(r, n) {
   const g = gameOf(r);
   const upd = await g.startRound(r, n);
   const rounds = r.state.rounds;
-  upd.state = { ...upd.state, game: g.id, mode: r.state.mode || 'family', times: r.state.times || {}, round: n, rounds, double: n === rounds && rounds > 1 };
+  upd.state = { ...upd.state, ...carry(r.state), game: g.id, round: n, double: r.state.doubleLast !== false && n === rounds && rounds > 1 };
   await update(upd);
 }
 
@@ -246,7 +252,11 @@ async function startGame(r) {
   const g = GAMES[st.game] || GAME_LIST[0];
   const rounds = roundsFor(g, r);
   const scores = Object.fromEntries(playersOf(r).map((p) => [p.id, 0]));
-  await update({ scores, answers: null, votes: null, used: null, gdata: null, state: { phase: 'starting', game: g.id, rounds, mode: modeOf(r, g.id), times: Object.fromEntries((g.timers || []).map((t) => [t.key, timeFor(r, g, t.key)])) } });
+  await update({ scores, answers: null, votes: null, used: null, gdata: null, state: {
+    phase: 'starting', game: g.id, rounds, mode: modeOf(r, g.id), doubleLast: doubleFor(r, g),
+    times: Object.fromEntries((g.timers || []).map((t) => [t.key, timeFor(r, g, t.key)])),
+    opts: Object.fromEntries((g.options || []).map((o) => [o.key, optFor(r, g, o.key)])),
+  } });
   await startRound(await S.db.get(roomPath()), 1);
 }
 
@@ -254,8 +264,8 @@ async function nextStep(r) {
   const s = stateOf(r);
   const g = gameOf(r);
   if (s.phase === 'reveal') {
-    if (s.round >= s.rounds) return update({ state: { phase: 'final', game: g.id, mode: s.mode, times: s.times || {}, round: s.round, rounds: s.rounds } });
-    if (s.round % (g.scoresEvery || 1) === 0) return update({ state: { phase: 'scores', game: g.id, mode: s.mode, times: s.times || {}, round: s.round, rounds: s.rounds } });
+    if (s.round >= s.rounds) return update({ state: { ...carry(s), phase: 'final', round: s.round } });
+    if (s.round % (g.scoresEvery || 1) === 0) return update({ state: { ...carry(s), phase: 'scores', round: s.round } });
     return startRound(r, s.round + 1);
   }
   if (s.phase === 'scores') return startRound(r, s.round + 1);
@@ -473,6 +483,8 @@ app.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'rounds') update({ 'settings/rounds': +t.value });
   if (t.dataset.timer) { const g = GAMES[settingsOf(roomData).game] || GAME_LIST[0]; update({ [`settings/times/${g.id}/${t.dataset.timer}`]: +t.value }); }
+  if (t.dataset.opt) { const g = GAMES[settingsOf(roomData).game] || GAME_LIST[0]; update({ [`settings/opts/${g.id}/${t.dataset.opt}`]: t.type === 'checkbox' ? t.checked : t.value }); }
+  if (t.dataset.double) { const g = GAMES[settingsOf(roomData).game] || GAME_LIST[0]; update({ [`settings/double/${g.id}`]: t.checked }); }
   if (t.id === 'custom') update({ 'settings/custom': t.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 50) });
 });
 

@@ -96,3 +96,11 @@ export function pickMode(r, bank, prefix, mode) {
 
 // Firebase deletes empty arrays/objects, so any list read back from the database may be missing.
 export const list = (x) => (Array.isArray(x) ? x.filter((v) => v != null) : x && typeof x === 'object' ? Object.values(x) : []);
+
+// Per-game options (e.g. quiz difficulty, speed bonus) and the "double points last round" switch.
+// Hosts set them in the lobby; they're snapshotted into state.opts / state.doubleLast at game start.
+export const optFor = (r, g, key) => {
+  const v = settingsOf(r).opts?.[g.id]?.[key];
+  return v === undefined || v === null ? (g.options || []).find((o) => o.key === key)?.def : v;
+};
+export const doubleFor = (r, g) => settingsOf(r).double?.[g.id] !== false;
