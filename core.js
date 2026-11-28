@@ -11,7 +11,7 @@ export const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, 
 
 export const rk = (n) => 'r' + n;
 export const stateOf = (r) => r?.state || { phase: 'lobby' };
-export const settingsOf = (r) => ({ game: 'fill', rounds: 5, timers: true, custom: [], ...(r?.settings || {}) });
+export const settingsOf = (r) => ({ game: 'fill', rounds: 5, custom: [], ...(r?.settings || {}) });
 export const answersOf = (r) => r?.answers?.[rk(stateOf(r).round)] || {};
 export const votesOf = (r) => r?.votes?.[rk(stateOf(r).round)] || {};
 export const playersOf = (r) => Object.entries(r?.players || {})
@@ -28,7 +28,14 @@ export const allIn = (ids, map) => ids.length > 0 && ids.every((id) => map[id] !
 export const roomPath = (p = '') => `rooms/${S.room}${p ? '/' + p : ''}`;
 export const update = (obj) => S.db.update(roomPath(), obj);
 export const setPath = (p, v) => S.db.set(roomPath(p), v);
-export const deadline = (r, sec) => (settingsOf(r).timers ? Date.now() + sec * 1000 : 0);
+// Timers: each game lists its timed stages; the host picks seconds per stage (0 = off). Snapshotted into state.times at start.
+export const TIME_OPTIONS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 240, 300];
+export const timeLabel = (sec) => (!sec ? 'Off' : sec < 240 ? `${sec}s` : `${sec / 60} min`);
+export const timeFor = (r, g, key) => {
+  const t = settingsOf(r).times?.[g.id]?.[key];
+  return t === undefined || t === null ? (g.timers || []).find((x) => x.key === key)?.def || 0 : +t;
+};
+export const deadline = (r, key) => { const sec = +(r?.state?.times?.[key] || 0); return sec ? Date.now() + sec * 1000 : 0; };
 
 export const chip = (p, extra = '') =>
   `<span class="chip ${p.connected === false ? 'off' : ''}" style="--c:${p.color}">${esc(p.name)}${extra}</span>`;

@@ -284,3 +284,31 @@ textarea { resize: vertical; }
 .results.dense .tagpill { font-size: .5em; padding: 2px 7px; }
 .board-scores.poll.dense { gap: 5px; }
 .board-scores.poll.dense .srow { font-size: clamp(14px, 1.4vw, 22px); gap: 8px; }
+
+/* host & play from one phone */
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.hostplay { display: flex; flex-direction: column; gap: 10px; }
+.card .hostplay .btn.big { margin-top: 0; }
+.phost { margin: 8px 12px 16px; background: var(--bg2); border: 2px solid var(--accent); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.phost-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.phost-head b { font-family: var(--display); color: var(--accent); font-size: 18px; }
+.phost-head span { color: var(--muted); font-size: 13px; }
+.phost p { margin: 0; }
+.phost .chips.left { justify-content: flex-start; }
+.phost .chip { font-size: 14px; padding: 4px 10px; }
+.phost .controls { background: transparent; border: 0; padding: 0; justify-content: stretch; }
+.phost .controls .btn { flex: 1 1 auto; }
+.phost .controls .btn.big, .phost .controls .btn.big:only-child { width: 100%; min-width: 0; }
+.phost .controls .hint { width: 100%; font-size: 13px; }
+.phost .lobby-controls .picker { grid-template-columns: 1fr 1fr; }
+.phost .lobby-controls .opts { justify-content: flex-start; gap: 10px; }
+.phost .lobby-controls .opts label { font-size: 15px; }
+.phost .lobby-controls select { font-size: 15px; padding: 6px 8px; }
+.phost .lobby-controls details { max-width: none; }
+.phost.docked { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 520px); margin: 0; border-radius: var(--radius) var(--radius) 0 0; border-width: 2px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, .4); z-index: 5; gap: 6px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+.phost.docked .controls .btn { padding: 10px 12px; font-size: 16px; }
+.phost.docked .controls .btn.big { padding: 12px; font-size: 18px; }
+.mode-play #pmain { flex: 1; }
+
+.mode-play #app.hostbar #pmain { padding-bottom: 150px; }

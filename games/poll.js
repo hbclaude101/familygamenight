@@ -2,13 +2,14 @@ import { S, esc, plural, rk, answersOf, playersOf, online, names, mult, expired,
   update, setPath, deadline, boardTimer, phoneTimer, promptBox, progress, scoreUpdates, pickMode, modeNow, fillNames, msg, list } from '../core.js';
 import { POLLS } from '../content/polls.js';
 
-const ANSWER = 40, GUESS_PTS = 100, MAJ_PTS = 50;
+const GUESS_PTS = 100, MAJ_PTS = 50;
 
 export default {
   id: 'poll',
   name: 'Family Poll',
   type: 'Surveys',
   how: 'Vote privately, then guess what the rest of the family picked. +100 if your guess matches the top answer, +50 if your own vote does.',
+  timers: [{ key: 'answer', label: 'Answer time', def: 40 }],
   minPlayers: 3,
   roundOptions: [5, 7, 10, 15],
   defaultRounds: 7,
@@ -19,7 +20,7 @@ export default {
       ? item.options.map((label, i) => ({ id: 'o' + i, label, color: ['#4cc9f0', '#ff5d73', '#ffb627', '#3ddc97'][i % 4] }))
       : playersOf(r).map((p) => ({ id: p.id, label: p.name, color: p.color }));
     const prompt = item.options ? fillNames(item.q, r) : `Who's most likely to ${item.q}?`;
-    return { [`used/${id}`]: true, state: { phase: 'answer', prompt, options, deadline: deadline(r, ANSWER) } };
+    return { [`used/${id}`]: true, state: { phase: 'answer', prompt, options, deadline: deadline(r, 'answer') } };
   },
 
   board(r, s) {

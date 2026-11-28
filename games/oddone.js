@@ -2,13 +2,14 @@ import { S, esc, rand, plural, rk, answersOf, votesOf, playersOf, online, nameOf
   update, setPath, deadline, boardTimer, phoneTimer, promptBox, progress, scoreUpdates, pickMode, modeNow, msg } from '../core.js';
 import { ODD_PAIRS } from '../content/oddpairs.js';
 
-const ANSWER = 60, VOTE = 120, CATCH_PTS = 100, ESCAPE_PTS = 300;
+const CATCH_PTS = 100, ESCAPE_PTS = 300;
 
 export default {
   id: 'oddone',
   name: 'Odd One Out',
   type: 'Social deduction',
   how: "Everyone answers a question, but one player secretly got a different one. Argue it out on the call, then vote. +100 for catching them. If they get away with it, they get +300.",
+  timers: [{ key: 'answer', label: 'Answer time', def: 60 }, { key: 'vote', label: 'Discussion time', def: 120 }],
   minPlayers: 3,
   roundOptions: [3, 5, 7, 10],
   defaultRounds: 5,
@@ -18,7 +19,7 @@ export default {
     const ps = online(r).length >= 3 ? online(r) : playersOf(r);
     const prev = r.state?.odd;
     const odd = rand(ps.length > 1 ? ps.filter((p) => p.id !== prev) : ps)?.id || null;
-    return { [`used/${id}`]: true, state: { phase: 'answer', prompt: item[0], oddPrompt: item[1], odd, deadline: deadline(r, ANSWER) } };
+    return { [`used/${id}`]: true, state: { phase: 'answer', prompt: item[0], oddPrompt: item[1], odd, deadline: deadline(r, 'answer') } };
   },
 
   board(r, s) {
@@ -90,7 +91,7 @@ export default {
       const s = r.state;
       if (s.phase === 'vote' && d.id !== S.me) await setPath(`votes/${rk(s.round)}/${S.me}`, d.id);
     },
-    async toVote(r) { await update({ state: { ...r.state, phase: 'vote', deadline: deadline(r, VOTE) } }); },
+    async toVote(r) { await update({ state: { ...r.state, phase: 'vote', deadline: deadline(r, 'vote') } }); },
     async toReveal(r) {
       const s = r.state, votes = votesOf(r), m = mult(s);
       const counts = {};

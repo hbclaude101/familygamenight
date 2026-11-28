@@ -2,7 +2,7 @@ import { S, esc, shuffle, letter, plural, norm, rk, answersOf, votesOf, playersO
   update, setPath, deadline, boardTimer, phoneTimer, promptBox, progress, scoreUpdates, pickMode, modeNow, msg, list } from '../core.js';
 import { FACTS } from '../content/facts.js';
 
-const ANSWER = 60, VOTE = 30, TRUTH_PTS = 200, FOOL_PTS = 100;
+const TRUTH_PTS = 200, FOOL_PTS = 100;
 const blank = (q) => esc(q).replace('____', '<span class="blank">_____</span>');
 const normResults = (R0 = {}) => ({
   ...R0,
@@ -16,13 +16,14 @@ export default {
   name: 'Fake Out',
   type: 'Bluffing',
   how: 'Each prompt is a strange TRUE fact with a blank. Write a believable fake answer, then try to spot the real one. +200 for finding the truth, +100 for each person your fake fools.',
+  timers: [{ key: 'answer', label: 'Writing time', def: 60 }, { key: 'vote', label: 'Guessing time', def: 30 }],
   minPlayers: 3,
   roundOptions: [3, 5, 7, 10],
   defaultRounds: 5,
 
   startRound(r) {
     const { id, item } = pickMode(r, FACTS, 'f', modeNow(r));
-    return { [`used/${id}`]: true, state: { phase: 'answer', prompt: item.q, truth: item.a, alts: item.alts || [], deadline: deadline(r, ANSWER) } };
+    return { [`used/${id}`]: true, state: { phase: 'answer', prompt: item.q, truth: item.a, alts: item.alts || [], deadline: deadline(r, 'answer') } };
   },
 
   board(r, s) {
@@ -116,7 +117,7 @@ export default {
         (groups[k] ||= { text, authors: [] }).authors.push(pid);
       }
       const options = shuffle([...Object.values(groups), { text: s.truth, authors: [], truth: true }]);
-      await update({ state: { ...s, phase: 'vote', options, deadline: deadline(r, VOTE) } });
+      await update({ state: { ...s, phase: 'vote', options, deadline: deadline(r, 'vote') } });
     },
     async toReveal(r) {
       const s = r.state, votes = votesOf(r), m = mult(s);

@@ -2,7 +2,6 @@ import { S, esc, shuffle, letter, plural, rk, answersOf, votesOf, playersOf, onl
   update, setPath, deadline, boardTimer, phoneTimer, promptBox, progress, scoreUpdates, pickMode, modeNow, fillNames, settingsOf, msg } from '../core.js';
 import { PROMPTS } from '../content/prompts.js';
 
-const ANSWER = 90, VOTE = 45;
 
 function voters(r, s) {
   const order = s.order || [];
@@ -14,6 +13,7 @@ export default {
   name: 'Fill the Blank',
   type: 'Comedy writing',
   how: 'Everyone answers the same silly prompt. Then vote for the funniest one. 100 points per vote, +200 for a clean sweep.',
+  timers: [{ key: 'answer', label: 'Answer time', def: 90 }, { key: 'vote', label: 'Vote time', def: 50 }],
   minPlayers: 3,
   roundOptions: [3, 5, 7, 10],
   defaultRounds: 5,
@@ -23,7 +23,7 @@ export default {
     const custom = (settingsOf(r).custom || []);
     const usedC = custom.map((t, i) => ({ item: t, id: 'c' + i })).filter((x) => !(r.used || {})[x.id]);
     const pick = usedC.length && Math.random() < 0.5 ? usedC[Math.floor(Math.random() * usedC.length)] : pickMode(r, PROMPTS, 'p', modeNow(r));
-    return { [`used/${pick.id}`]: true, state: { phase: 'answer', prompt: fillNames(pick.item, r), deadline: deadline(r, ANSWER) } };
+    return { [`used/${pick.id}`]: true, state: { phase: 'answer', prompt: fillNames(pick.item, r), deadline: deadline(r, 'answer') } };
   },
 
   board(r, s) {
@@ -103,7 +103,7 @@ export default {
     async toVote(r) {
       const s = r.state, ans = answersOf(r);
       const order = shuffle(Object.keys(ans).filter((id) => ans[id] && r.players?.[id]?.name));
-      const next = { ...s, phase: 'vote', order, deadline: deadline(r, VOTE) };
+      const next = { ...s, phase: 'vote', order, deadline: deadline(r, 'vote') };
       if (!order.length || !voters(r, next).length) return this.toReveal({ ...r, state: next });
       await update({ state: next });
     },

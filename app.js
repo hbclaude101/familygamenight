@@ -1,6 +1,6 @@
 import { getBackend } from './backend.js';
 import { GAMES, GAME_LIST } from './games/index.js';
-import { S, esc, uid, rk, stateOf, settingsOf, playersOf, nameOf, chip, roomPath, update, setPath, modeOf } from './core.js';
+import { S, esc, uid, rk, stateOf, settingsOf, playersOf, nameOf, chip, roomPath, update, setPath, modeOf, TIME_OPTIONS, timeLabel, timeFor } from './core.js';
 
 // ---------- constants & helpers ----------
 const COLORS = ['#ff5d73', '#ffb627', '#3ddc97', '#4cc9f0', '#b388ff', '#ff8fab', '#f9f871', '#7bdff2', '#f79d65', '#a3e635', '#e879f9', '#d4a373'];
@@ -16,7 +16,7 @@ const app = document.getElementById('app');
 let roomData = null;
 let advancing = '';
 let uiKey = '';
-const last = { board: '', controls: '', player: '' };
+const last = { board: '', controls: '', player: '', phost: '' };
 
 const safe = (fn) => { try { return fn(); } catch { return null; } };
 const local = { get: (k) => safe(() => localStorage.getItem(k)), set: (k, v) => safe(() => localStorage.setItem(k, v)) };
@@ -63,8 +63,14 @@ function renderHome(err = '') {
     <section class="cards">
       <div class="card">
         <h2>Host a game</h2>
-        <p>Creates the room on this screen and gives you the controls.</p>
-        <button class="btn big" data-act="host">Host a game</button>
+        <p>Creates the room and gives you the controls.</p>
+        <button class="btn big" data-act="host">Host on this screen</button>
+        <p class="muted small center">For a laptop or TV. Players join on their phones.</p>
+        <div class="or"><span>or</span></div>
+        <form data-act="hostPlay" class="hostplay">
+          <input name="name" placeholder="Your name" maxlength="16" autocomplete="off" required>
+          <button class="btn big alt">Host &amp; play from this phone</button>
+        </form>
       </div>
       <form class="card" data-act="join">
         <h2>Join as a player</h2>
@@ -104,7 +110,7 @@ async function createRoom() {
   const token = uid();
   await S.db.set(`rooms/${code}`, { meta: { createdAt: Date.now(), hostToken: token }, state: { phase: 'lobby' } });
   local.set('fgn-host-' + code, token);
-  location.href = url('host', code);
+  return code;
 }
 
 async function joinRoom(code, rawName) {
@@ -195,7 +201,7 @@ function controlsHTML(r) {
             ? `<span class="hint">Everyone presents once</span>`
             : `<label>${esc(lg.roundWord || 'Rounds')}${lg.roundWord ? 's' : ''} <select id="rounds">${lg.roundOptions.map((n) => `<option ${n === rounds ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}
           <div class="seg" role="group" aria-label="Content mode">${['family', 'adult'].map((m) => `<button class="${modeOf(r, lg.id) === m ? 'on' : ''}" data-act="setMode" data-mode="${m}">${m === 'family' ? 'Family' : 'Adult'}</button>`).join('')}</div>
-          <label class="check"><input type="checkbox" id="timers" ${st.timers ? 'checked' : ''}> Timers</label>
+          ${(lg.timers || []).map((t) => `<label>${esc(t.label)} <select data-timer="${t.key}">${TIME_OPTIONS.map((sec) => `<option value="${sec}" ${sec === timeFor(r, lg, t.key) ? 'selected' : ''}>${timeLabel(sec)}</option>`).join('')}</select></label>`).join('')}
           <button class="btn big" data-act="start">Start ${esc(lg.name)}</button>
         </div>
         ${lg.customPrompts ? `<details><summary>Add your own prompts</summary>
@@ -231,7 +237,7 @@ async function startRound(r, n) {
   const g = gameOf(r);
   const upd = await g.startRound(r, n);
   const rounds = r.state.rounds;
-  upd.state = { ...upd.state, game: g.id, mode: r.state.mode || 'family', round: n, rounds, double: n === rounds && rounds > 1 };
+  upd.state = { ...upd.state, game: g.id, mode: r.state.mode || 'family', times: r.state.times || {}, round: n, rounds, double: n === rounds && rounds > 1 };
   await update(upd);
 }
 
@@ -240,7 +246,7 @@ async function startGame(r) {
   const g = GAMES[st.game] || GAME_LIST[0];
   const rounds = roundsFor(g, r);
   const scores = Object.fromEntries(playersOf(r).map((p) => [p.id, 0]));
-  await update({ scores, answers: null, votes: null, used: null, gdata: null, state: { phase: 'starting', game: g.id, rounds, mode: modeOf(r, g.id) } });
+  await update({ scores, answers: null, votes: null, used: null, gdata: null, state: { phase: 'starting', game: g.id, rounds, mode: modeOf(r, g.id), times: Object.fromEntries((g.timers || []).map((t) => [t.key, timeFor(r, g, t.key)])) } });
   await startRound(await S.db.get(roomPath()), 1);
 }
 
@@ -248,8 +254,8 @@ async function nextStep(r) {
   const s = stateOf(r);
   const g = gameOf(r);
   if (s.phase === 'reveal') {
-    if (s.round >= s.rounds) return update({ state: { phase: 'final', game: g.id, mode: s.mode, round: s.round, rounds: s.rounds } });
-    if (s.round % (g.scoresEvery || 1) === 0) return update({ state: { phase: 'scores', game: g.id, mode: s.mode, round: s.round, rounds: s.rounds } });
+    if (s.round >= s.rounds) return update({ state: { phase: 'final', game: g.id, mode: s.mode, times: s.times || {}, round: s.round, rounds: s.rounds } });
+    if (s.round % (g.scoresEvery || 1) === 0) return update({ state: { phase: 'scores', game: g.id, mode: s.mode, times: s.times || {}, round: s.round, rounds: s.rounds } });
     return startRound(r, s.round + 1);
   }
   if (s.phase === 'scores') return startRound(r, s.round + 1);
@@ -265,6 +271,35 @@ function hostAuto(r) {
   if (act && g.actions[act]) { advancing = key; g.actions[act](r); }
 }
 
+// ---------- phone host ----------
+// The phone that created the room with "Host & play" is the host only for that player,
+// so other tabs in the same browser (or a host screen) never become a second host.
+const phoneHostPid = () => local.get('fgn-hostplay-' + room);
+function phoneHostHTML(r) {
+  const s = stateOf(r);
+  const lobby = s.phase === 'lobby';
+  const players = playersOf(r);
+  const head = `<div class="phost-head"><b>Host controls</b><span>Room ${esc(room)} · ${players.length} player${players.length === 1 ? '' : 's'}</span></div>`;
+  if (!lobby) return `<div class="phost docked">${head}${controlsHTML(r)}</div>`;
+  return `<div class="phost open">${head}
+    <p class="small muted">Others join at <b>${esc(joinLink(room))}</b></p>
+    <div class="chips left">${players.map((p) => chip(p, p.id !== S.me ? ` <button class="x" data-act="kick" data-id="${p.id}" title="Remove">×</button>` : ' (you)')).join('')}</div>
+    ${controlsHTML(r)}
+    <p class="small muted">Keep this screen on during the game. If your phone locks, the game pauses until you come back.</p>
+  </div>`;
+}
+
+// Swap innerHTML without losing what someone is typing or which field has focus.
+function swap(el, html) {
+  const a = document.activeElement;
+  const keep = a && el.contains(a) && (a.id || a.name) ? { id: a.id, name: a.name, val: a.value } : null;
+  el.innerHTML = html;
+  if (keep) {
+    const n = keep.id ? el.querySelector('#' + keep.id) : el.querySelector(`[name="${keep.name}"]`);
+    if (n) { if (n.value !== keep.val && 'value' in n) n.value = keep.val; n.focus(); }
+  }
+}
+
 // ---------- player ----------
 function playerHTML(r) {
   const s = stateOf(r);
@@ -275,7 +310,7 @@ function playerHTML(r) {
   let body = '';
   if (s.phase === 'lobby' || s.phase === 'starting') {
     const lg = GAMES[settingsOf(r).game] || GAME_LIST[0];
-    body = `<div class="pmsg"><h2>You're in!</h2><p>Keep this page open. The game starts when the host is ready.</p></div>
+    body = `<div class="pmsg"><h2>${S.isHost ? "You're the host!" : "You're in!"}</h2><p>${S.isHost ? `Pick a game below and start when everyone's in. Others join with code <b>${esc(room)}</b>.` : 'Keep this page open. The game starts when the host is ready.'}</p></div>
       <div class="pgame"><span class="kicker">Up next</span><b>${esc(lg.name)}</b>${modeOf(r, lg.id) === 'adult' ? '<span class="adultpill">Adult mode</span>' : ''}<p>${esc(lg.how)}</p></div>`;
   } else if (s.phase === 'scores' || s.phase === 'final') {
     const lb = leaderboard(r);
@@ -307,13 +342,17 @@ function renderPlayer(r) {
   const s = stateOf(r);
   const k = `${s.game}|${s.phase}|${s.round}`;
   if (k !== uiKey) { S.ui = {}; uiKey = k; }
-  const html = S.me ? playerHTML(r) : playerJoinHTML(joinMsg);
-  if (html !== last.player) {
-    const focused = document.activeElement;
-    const keep = focused && focused.name && app.contains(focused) ? { name: focused.name, val: focused.value } : null;
-    app.innerHTML = html; last.player = html; tick();
-    if (keep) { const el = app.querySelector(`[name="${keep.name}"]`); if (el && !el.value) { el.value = keep.val; el.focus(); } }
+  if (!S.me) {
+    const html = playerJoinHTML(joinMsg);
+    if (html !== last.player || document.getElementById('pmain')) { app.innerHTML = html; last.player = html; last.phost = ''; }
+    return;
   }
+  if (!document.getElementById('pmain')) { app.innerHTML = '<div id="pmain"></div><div id="phost"></div>'; last.player = last.phost = ''; }
+  const html = playerHTML(r);
+  if (html !== last.player) { swap(document.getElementById('pmain'), html); last.player = html; tick(); }
+  const hostHtml = S.isHost ? phoneHostHTML(r) : '';
+  if (hostHtml !== last.phost) { swap(document.getElementById('phost'), hostHtml); last.phost = hostHtml; }
+  app.classList.toggle('hostbar', S.isHost && stateOf(r).phase !== 'lobby');
 }
 
 // ---------- render loop ----------
@@ -326,8 +365,14 @@ function notFoundHTML() {
 function render() {
   const r = roomData;
   if (!r || !r.meta) { app.innerHTML = notFoundHTML(); last.board = last.player = ''; return; }
-  if (mode === 'play') return renderPlayer(r);
-  S.isHost = mode === 'host' && !!r.meta.hostToken && r.meta.hostToken === local.get('fgn-host-' + room);
+  const tokenOk = !!r.meta.hostToken && r.meta.hostToken === local.get('fgn-host-' + room);
+  if (mode === 'play') {
+    S.isHost = tokenOk && !!S.me && phoneHostPid() === S.me;
+    renderPlayer(r);
+    if (S.isHost) hostAuto(r);
+    return;
+  }
+  S.isHost = mode === 'host' && tokenOk && !phoneHostPid();
   renderBoard(r);
 }
 
@@ -342,7 +387,15 @@ setInterval(() => { tick(); if (S.isHost && roomData?.meta) hostAuto(roomData); 
 
 // ---------- events ----------
 const actions = {
-  async host() { await createRoom(); },
+  async host() { const code = await createRoom(); location.href = url('host', code); },
+  async hostPlay(f) {
+    const name = f.name.value;
+    if (!name.trim()) return;
+    const code = await createRoom();
+    const pid = await joinRoom(code, name);
+    local.set('fgn-hostplay-' + code, pid);
+    location.href = url('play', code);
+  },
   async join(f) {
     const code = f.code.value.toUpperCase().replace(/[^A-Z]/g, '');
     try { await joinRoom(code, f.name.value); location.href = url('play', code); }
@@ -385,12 +438,13 @@ const actions = {
   },
 };
 
-async function runAction(name, arg) {
+async function runAction(name, arg, fromHostPanel = false) {
   if (name.startsWith('g:')) {
     const g = gameOf(roomData);
     const fn = g?.actions?.[name.slice(2)];
     if (!fn) return;
-    if (S.isHost) { const s = stateOf(roomData); advancing = `${s.phase}|${s.round}|${s.slide ?? ''}`; }
+    // A host button (skip / reveal now) replaces auto-advance for this step. The host's own answers as a player must not.
+    if (S.isHost && fromHostPanel) { const s = stateOf(roomData); advancing = `${s.phase}|${s.round}|${s.slide ?? ''}`; }
     await fn.call(g.actions, roomData, arg);
     last.player = ''; // local UI state may have changed
     render();
@@ -405,7 +459,7 @@ app.addEventListener('click', (e) => {
   if (!b || b.tagName === 'FORM') return;
   e.preventDefault();
   if (b.disabled) return;
-  runAction(b.dataset.act, b.dataset);
+  runAction(b.dataset.act, b.dataset, !!b.closest('#controls, #phost'));
 });
 app.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -418,7 +472,7 @@ app.addEventListener('change', (e) => {
   if (!S.isHost) return;
   const t = e.target;
   if (t.id === 'rounds') update({ 'settings/rounds': +t.value });
-  if (t.id === 'timers') update({ 'settings/timers': t.checked });
+  if (t.dataset.timer) { const g = GAMES[settingsOf(roomData).game] || GAME_LIST[0]; update({ [`settings/times/${g.id}/${t.dataset.timer}`]: +t.value }); }
   if (t.id === 'custom') update({ 'settings/custom': t.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 50) });
 });
 

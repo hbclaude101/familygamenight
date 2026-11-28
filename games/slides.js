@@ -2,7 +2,7 @@ import { S, esc, shuffle, rand, rk, votesOf, playersOf, online, nameOf, colorOf,
   update, setPath, deadline, boardTimer, phoneTimer, progress, scoreUpdates, pickMode, modeNow, poolFor, fillNames, msg } from '../core.js';
 import { TALKS, PICS, CAPTIONS, CHARTS, CHART_LABELS, QUOTES, QUOTE_BY, BULLET_TITLES, BULLETS, STATS } from '../content/slides.js';
 
-const RATE = 30, SLIDES = 5;
+const SLIDES = 5;
 
 function makeDeck(r, presenter, mode) {
   const P = (bank) => poolFor(bank, mode);
@@ -40,6 +40,7 @@ export default {
   name: 'Slide Ambush',
   type: 'Improv',
   how: "Give a talk on a silly topic while someone else clicks through slides you've never seen. Everyone rates the talk 1 to 5 stars. Average rating × 100 = points.",
+  timers: [{ key: 'rate', label: 'Rating time', def: 30 }],
   minPlayers: 3,
   roundsFromPlayers: true,
   roundWord: 'Talk',
@@ -120,7 +121,7 @@ export default {
       if (s.slide >= s.slides.length - 1) return this.toRate(r);
       await setPath('state/slide', s.slide + 1);
     },
-    async toRate(r) { if (r.state.phase === 'present') await update({ state: { ...r.state, phase: 'rate', deadline: deadline(r, RATE) } }); },
+    async toRate(r) { if (r.state.phase === 'present') await update({ state: { ...r.state, phase: 'rate', deadline: deadline(r, 'rate') } }); },
     async rate(r, d) {
       const s = r.state;
       if (s.phase === 'rate' && S.me !== s.presenter) await setPath(`votes/${rk(s.round)}/${S.me}`, +d.n);

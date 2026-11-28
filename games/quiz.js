@@ -2,7 +2,6 @@ import { S, esc, shuffle, letter, rk, answersOf, playersOf, online, names, mult,
   update, setPath, deadline, boardTimer, phoneTimer, promptBox, progress, scoreUpdates, pickMode, modeNow, msg } from '../core.js';
 import { TRIVIA } from '../content/trivia.js';
 
-const ANSWER = 20;
 const COLORS = ['#ff5d73', '#4cc9f0', '#ffb627', '#3ddc97'];
 // 100 for a correct answer, +50 for each extra question in a streak, capped at +150.
 const pointsFor = (streak) => 100 + Math.min(150, (streak - 1) * 50);
@@ -12,6 +11,7 @@ export default {
   name: 'Quiz Showdown',
   type: 'Trivia',
   how: 'Multiple-choice trivia, 20 seconds a question. 100 points per correct answer, plus a bonus for answering several in a row.',
+  timers: [{ key: 'answer', label: 'Time per question', def: 20 }],
   minPlayers: 1,
   roundOptions: [5, 10, 15, 20],
   defaultRounds: 10,
@@ -22,7 +22,7 @@ export default {
     const { id, item } = pickMode(r, TRIVIA, 't', modeNow(r));
     const order = shuffle([0, 1, 2, 3]);
     const choices = order.map((i) => item.c[i]);
-    return { [`used/${id}`]: true, state: { phase: 'answer', prompt: item.q, choices, answer: order.indexOf(0), deadline: deadline(r, ANSWER) } };
+    return { [`used/${id}`]: true, state: { phase: 'answer', prompt: item.q, choices, answer: order.indexOf(0), deadline: deadline(r, 'answer') } };
   },
 
   board(r, s) {

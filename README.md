@@ -21,6 +21,16 @@ The last round of every game counts double.
 ## Players
 Up to 12 players per room (phones). Displays and the host screen don't count. Most games need at least 3.
 
+## Hosting
+- **Host on this screen:** a laptop or TV becomes the board with host controls. Everyone plays on phones.
+- **Host & play from this phone:** you play like everyone else, with a host panel under your game (pick a game, Family/Adult,
+  rounds, timers, remove players). During a game it shrinks to a Next / Skip / End bar at the bottom. Keep your screen on,
+  since the host phone moves the game along. Other homes (and yours) can still "Open a display" for the shared board.
+
+## Timers
+Each game has its own timer settings in the lobby: Off, or 10 to 180 seconds in 10-second steps (plus 4 and 5 minutes).
+Games with two timed stages (like answer + vote) get a picker for each. A stage also ends early once everyone is in.
+
 ## Family vs. Adult mode
 In the lobby, each game has a **Family | Adult** toggle. Family mode only uses family content.
 Adult mode mixes in edgier content (drinking, marriage, in-laws, mild innuendo; nothing raunchy),
